@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EV Charging Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 5px; padding: 10px 20px; }
+        #status { margin-top: 20px; }
+    </style>
+</head>
+<body>
+<h1>EV Charging Dashboard</h1>
+<div>
+    <button onclick="startCharging()">Start Charging</button>
+    <button onclick="stopCharging()">Stop Charging</button>
+    <button onclick="dischargeBattery()">Discharge to 20%</button>
+    <button onclick="refreshInfo()">Refresh Info</button>
+</div>
+
+<div id="status">
+    <p><strong>Battery Percent:</strong> <span id="batteryPercent">--</span>%</p>
+    <p><strong>Battery kWh:</strong> <span id="batteryKWh">--</span> kWh</p>
+    <p><strong>Charging Status:</strong> <span id="chargingStatus">--</span></p>
+    <p><strong>Base Load:</strong> <span id="baseLoad">--</span> kW</p>
+    <p><strong>Temperature:</strong> <span id="temperature">--</span> °C</p>
+    <p><strong>SOH:</strong> <span id="soh">--</span> %</p>
+    <p><strong>Alarm:</strong> <span id="alarm">--</span></p>
+    <p><strong>Simulation Time:</strong> <span id="simTime">--</span></p>
+</div>
+
+<script>
+    const BASE_URL = "http://127.0.0.1:5055";
+
+    async function fetchJSON(endpoint, method="GET", body=null) {
+        const options = { method, headers: { "Content-Type": "application/json" } };
+        if (body) options.body = JSON.stringify(body);
+        const response = await fetch(BASE_URL + endpoint, options);
+        return await response.json();
+    }
+
+    async function refreshInfo() {
+        const info = await fetchJSON("/info");
+        document.getElementById("batteryPercent").innerText = info.battery_capacity_percent;
+        document.getElementById("batteryKWh").innerText = info.battery_capacity_kWh;
+        document.getElementById("chargingStatus").innerText = info.ev_battery_charge_start_stopp ? "Charging" : "Not Charging";
+        document.getElementById("baseLoad").innerText = info.base_current_load;
+        document.getElementById("temperature").innerText = info.temperature_celsius;
+        document.getElementById("soh").innerText = info.state_of_health;
+        document.getElementById("alarm").innerText = info.alarm;
+        document.getElementById("simTime").innerText = info.sim_time_hour + ":" + info.sim_time_min;
+    }
+
+    async function startCharging() {
+        await fetchJSON("/charge", "POST", { charging: "on" });
+        refreshInfo();
+    }
+
+    async function stopCharging() {
+        await fetchJSON("/charge", "POST", { charging: "off" });
+        refreshInfo();
+    }
+
+    async function dischargeBattery() {
+        await fetchJSON("/discharge", "POST", { discharging: "on" });
+        refreshInfo();
+    }
+
+    // Auto-refresh every 5 seconds
+    setInterval(refreshInfo, 5000);
+
+    // Load info at start
+    refreshInfo();
+</script>
+</body>
+</html>
